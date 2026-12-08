@@ -1,0 +1,211 @@
+import { useState } from "react";
+import { LuSparkles } from "react-icons/lu";
+import HeaderHalaman from "../../components/HeaderHalaman";
+
+const WEATHER_OPTIONS = ["Panas", "Cerah", "Mendung", "Hujan"];
+
+const formatGram = (amount) =>
+  `${new Intl.NumberFormat("id-ID").format(Number(amount) || 0)} gr`;
+
+function Opsi({ label, value, onChange, options = ["Ya", "Tidak"] }) {
+  return (
+    <div className="space-y-2">
+      <label className="block text-xs font-semibold text-slate-700">
+        {label}
+      </label>
+      <div className="grid grid-cols-2 gap-3">
+        {options.map((opt) => (
+          <button
+            key={opt}
+            type="button"
+            onClick={() => onChange(opt)}
+            className={`py-2.5 px-3 text-xs rounded-xl transition cursor-pointer ${
+              value === opt
+                ? "font-bold text-slate-900 bg-badge-tunai-bg border-2 border-brand-cta"
+                : "font-semibold text-slate-600 bg-white border border-border-main hover:bg-surface-card-hover"
+            }`}
+          >
+            {opt}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function Peramalan({ totalActiveGram = 18500 }) {
+  const [cuaca, setCuaca] = useState("Cerah");
+  const [liburUnair, setLiburUnair] = useState("Tidak");
+  const [liburIts, setLiburIts] = useState("Tidak");
+  const [prediction, setPrediction] = useState({
+    demandGram: 21000,
+    restockGram: Math.max(0, 21000 - totalActiveGram),
+    summary:
+      "Cuaca cerah & hari kerja aktif UNAIR mendorong kenaikan permintaan es cincau +15%. Rekomendasi: siapkan 21.000–22.500 gr cincau, pastikan restock bahan baku sebelum pukul 10:00 pagi.",
+  });
+
+  const handleRunPrediction = () => {
+    const baseByWeather = {
+      Panas: 24750,
+      Cerah: 21000,
+      Mendung: 17250,
+      Hujan: 12750,
+    };
+    let demandGram = baseByWeather[cuaca] ?? 21000;
+    if (liburUnair === "Ya") demandGram -= 3750;
+    if (liburIts === "Ya") demandGram -= 2250;
+    demandGram = Math.max(6000, demandGram);
+
+    const restockGram = Math.max(0, demandGram - totalActiveGram);
+    const campusNote =
+      liburUnair === "Ya" || liburIts === "Ya"
+        ? "periode libur kampus menekan trafik mahasiswa"
+        : "hari kerja aktif UNAIR & ITS menjaga permintaan tetap stabil";
+
+    setPrediction({
+      demandGram,
+      restockGram,
+      summary: `Cuaca ${cuaca.toLowerCase()} & ${campusNote}. Rekomendasi: siapkan ${formatGram(
+        demandGram,
+      )}–${formatGram(
+        demandGram + 1500,
+      )} cincau, pastikan restock bahan baku sebelum pukul 10:00 pagi.`,
+    });
+  };
+
+  return (
+    <section className="space-y-6">
+      <HeaderHalaman
+        title="Peramalan Stok & Ringkasan AI"
+        subtitle="Atur parameter fitur sesuai data latih model lalu tekan Prediksi untuk melihat output perkiraan gram cincau & ringkasan AI"
+      ></HeaderHalaman>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Form Parameter */}
+        <div className="lg:col-span-6 bg-white rounded-2xl p-6 border border-border-main shadow-2xs space-y-5">
+          <h3 className="text-base font-bold text-slate-900">
+            Parameter Fitur Model
+          </h3>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-700">
+              Cuaca
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {WEATHER_OPTIONS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setCuaca(item)}
+                  className={`py-2.5 px-3 text-xs rounded-xl transition cursor-pointer ${
+                    cuaca === item
+                      ? "font-bold text-brand-primary bg-badge-tunai-bg border-2 border-brand-cta"
+                      : "font-semibold text-slate-600 bg-white border border-border-main hover:bg-surface-card-hover"
+                  }`}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Opsi
+            label="Libur UNAIR"
+            value={liburUnair}
+            onChange={setLiburUnair}
+          />
+
+          <Opsi label="Libur ITS" value={liburIts} onChange={setLiburIts} />
+
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={handleRunPrediction}
+              className="w-full py-3.5 px-4 bg-brand-cta hover:bg-brand-cta-hover active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-2xs transition cursor-pointer"
+            >
+              Prediksi
+            </button>
+          </div>
+        </div>
+
+        {/* Output Prediksi & Gemini */}
+        <div className="lg:col-span-6 space-y-6">
+          <div className="bg-white rounded-2xl p-6 border border-border-main shadow-2xs">
+            <h3 className="text-sm font-bold text-slate-900 mb-3">
+              Perkiraan Kebutuhan Cincau (Model Random Forest)
+            </h3>
+            <div className="space-y-1">
+              <div className="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+                Perkiraan Kebutuhan:{" "}
+                <span className="font-extrabold">
+                  {formatGram(prediction.demandGram)}
+                </span>
+              </div>
+              <div className="text-base md:text-lg font-bold text-brand-primary">
+                Rekomendasi Restock:{" "}
+                <span className="text-lg md:text-xl font-extrabold">
+                  {prediction.restockGram > 0
+                    ? `+${formatGram(prediction.restockGram)}`
+                    : "Stok Cukup (0 gr)"}
+                </span>
+              </div>
+            </div>
+            <div className="mt-5 pt-3.5 border-t border-border-main text-xs text-slate-400 font-medium">
+              Sisa stok aktif saat ini: {formatGram(totalActiveGram)} • Model
+              Random Forest v2.4
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl p-6 border border-border-main shadow-2xs space-y-5">
+            <div className="flex items-center gap-2">
+              <LuSparkles className="w-4 h-4 text-badge-ai-text shrink-0" />
+              <h3 className="text-sm font-bold text-slate-900">
+                Ringkasan &amp; Saran AI Gemini
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+              <div className="md:col-span-7 flex flex-col justify-between pr-1">
+                <p className="text-xs text-slate-600 leading-relaxed font-medium">
+                  {prediction.summary}
+                </p>
+                <div className="mt-4 pt-3 border-t border-border-main text-[11px] text-slate-400">
+                  Output Teks API Gemini
+                </div>
+              </div>
+
+              <div className="md:col-span-5 bg-white rounded-xl p-3.5 border border-border-main flex flex-col justify-between">
+                <div>
+                  <h4 className="text-xs font-bold text-slate-900 leading-snug">
+                    Feedback Pegawai (Mode Mahir)
+                  </h4>
+                  <div className="grid grid-cols-12 gap-2 mt-2.5">
+                    <div className="col-span-5">
+                      <span className="text-[10px] text-slate-400 font-semibold block uppercase">
+                        Status
+                      </span>
+                      <span className="text-xs font-bold text-brand-primary">
+                        Sesuai
+                      </span>
+                    </div>
+                    <div className="col-span-7">
+                      <span className="text-[10px] text-slate-400 font-semibold block uppercase">
+                        Catatan
+                      </span>
+                      <p className="text-[11px] text-slate-600 leading-tight">
+                        Ramai mahasiswa selesai kelas siang hari.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-3 pt-2 border-t border-border-main text-[10px] text-slate-400">
+                  Oleh: Siti Aminah • Tersinkronisasi
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
