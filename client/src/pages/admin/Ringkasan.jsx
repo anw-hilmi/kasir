@@ -13,6 +13,7 @@ import KartuStatistik, {
 } from "../../components/KartuStatistik";
 import Tabel, { Td } from "../../components/Tabel";
 import FilterSearch from "../../components/FilterSearch";
+import { MOCK_TODAY, useMockData } from "../../services/datamock";
 
 const formatRupiah = (amount) =>
   new Intl.NumberFormat("id-ID", {
@@ -33,52 +34,6 @@ const REKAP_UANG_HEADERS = [
   "Total Omzet",
   "Catatan Shift",
 ];
-
-const HARI_SINGKAT = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
-const BULAN_SINGKAT = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "Mei",
-  "Jun",
-  "Jul",
-  "Agu",
-  "Sep",
-  "Okt",
-  "Nov",
-  "Des",
-];
-
-const CATATAN_SAMPLE = [
-  "Uang receh kembalian aman, tidak ada selisih.",
-  "Kurang Rp 5.000 salah hitung kembalian sore.",
-  "Sesuai sistem.",
-  "Lebih Rp 2.000 sisa uang kembalian pelanggan.",
-  "Shift sore ramai mahasiswa, kas laci aman.",
-  "Kurang Rp 10.000 selisih uang pecahan kecil.",
-];
-
-const SELISIH_SAMPLE = [0, -5000, 0, 2000, 0, -10000, 0];
-
-const DEFAULT_REKAP_UANG = Array.from({ length: 15 }, (_, idx) => {
-  const date = new Date(2026, 11, 8 - idx);
-  const tanggal = `${HARI_SINGKAT[date.getDay()]}, ${date.getDate()} ${BULAN_SINGKAT[date.getMonth()]} ${date.getFullYear()}`;
-
-  const kasSistem = 550000 + ((idx * 45000) % 250000);
-  const diff = SELISIH_SAMPLE[idx % SELISIH_SAMPLE.length];
-  const kasFisik = kasSistem + diff;
-  const qris = 680000 + ((idx * 55000) % 300000);
-
-  return {
-    id: idx + 1,
-    tanggal,
-    kasSistem,
-    kasFisik,
-    qris,
-    catatan: CATATAN_SAMPLE[idx % CATATAN_SAMPLE.length],
-  };
-});
 
 function KartuPembayaran({
   title,
@@ -143,13 +98,27 @@ function KartuPembayaran({
   );
 }
 
-export default function Ringkasan({
-  totalSoldGram = 24150,
-  targetSoldGram = 21000,
-  totalActiveGram = 18500,
-  yesterdayStockGram = 3500,
-  rekapUangList = DEFAULT_REKAP_UANG,
-}) {
+export default function Ringkasan() {
+  const { data } = useMockData();
+  const { totalSoldGram, targetSoldGram, paymentSummary, growthPercent } =
+    data.dashboard;
+  const totalActiveGram = data.stocks
+    .filter((stock) => stock.remainingQty > 0 && stock.expDate >= MOCK_TODAY)
+    .reduce((total, stock) => total + stock.remainingQty, 0);
+  const yesterdayStockGram = data.stocks
+    .filter(
+      (stock) =>
+        stock.remainingQty > 0 &&
+        stock.entryDate < MOCK_TODAY &&
+        stock.expDate >= MOCK_TODAY,
+    )
+    .reduce((total, stock) => total + stock.remainingQty, 0);
+  const rekapUangList = data.dashboard.rekapUang;
+  const totalOmzet = paymentSummary.cash + paymentSummary.qris;
+  const cashPercent = totalOmzet
+    ? Math.round((paymentSummary.cash / totalOmzet) * 100)
+    : 0;
+  const qrisPercent = 100 - cashPercent;
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
 
@@ -200,13 +169,13 @@ export default function Ringkasan({
       <GridKartuStatistik cols={3}>
         <KartuStatistik
           title="Total Omzet"
-          value="Rp 1.450.000"
+          value={formatRupiah(totalOmzet)}
           valueColor="text-brand-primary"
           icon={<LuWallet className="w-4 h-4" />}
         >
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold bg-badge-tunai-bg text-badge-tunai-text">
-              +12%
+              +{growthPercent}%
             </span>
             <span className="text-xs text-slate-500">vs kemarin</span>
           </div>
@@ -259,16 +228,18 @@ export default function Ringkasan({
             </p>
           </div>
           <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-card border border-border-main text-xs text-slate-700 font-bold w-fit">
-            Total 42 Transaksi
+            Total {paymentSummary.transactionCount} Transaksi
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
           <KartuPembayaran
             title="Pembayaran Tunai"
-            amount="Rp 650.000"
-            count={19}
-            percentage={45}
+            amount={formatRupiah(paymentSummary.cash)}
+            count={Math.round(
+              paymentSummary.transactionCount * (cashPercent / 100),
+            )}
+            percentage={cashPercent}
             description="Tersimpan di laci kasir"
             icon={<LuBanknote className="w-4 h-4" />}
             badgeClass="bg-badge-tunai-bg text-badge-tunai-text"
@@ -276,9 +247,12 @@ export default function Ringkasan({
           />
           <KartuPembayaran
             title="Pembayaran QRIS"
-            amount="Rp 800.000"
-            count={23}
-            percentage={55}
+            amount={formatRupiah(paymentSummary.qris)}
+            count={
+              paymentSummary.transactionCount -
+              Math.round(paymentSummary.transactionCount * (cashPercent / 100))
+            }
+            percentage={qrisPercent}
             amountColor="text-badge-qris-text"
             description="Masuk rekening usaha"
             icon={<LuQrCode className="w-4 h-4" />}

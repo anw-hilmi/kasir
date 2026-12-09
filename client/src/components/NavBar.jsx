@@ -12,6 +12,12 @@ import {
   LuPackage,
 } from "react-icons/lu";
 import { NavLink } from "react-router-dom";
+import {
+  MOCK_ADMIN_NAME,
+  MOCK_CASHIER_NAME,
+  MOCK_DATE_TEXT,
+  MOCK_OUTLET,
+} from "../services/datamock";
 
 const TABS_BY_ROLE = {
   admin: [
@@ -43,14 +49,15 @@ const TABS_BY_ROLE = {
 export default function NavBar({
   role = "karyawan",
   userName,
-  outlet = "Outlet UNAIR",
-  dateText = "Selasa, 20 November 2026",
+  outlet = MOCK_OUTLET,
+  dateText = MOCK_DATE_TEXT,
   isModeMahir = true,
   onToggleModeMahir,
   onLogout,
 }) {
   const isAdmin = role === "admin";
-  const displayName = userName || (isAdmin ? "Budi Hartono" : "Siti Aminah");
+  const displayName =
+    userName || (isAdmin ? MOCK_ADMIN_NAME : MOCK_CASHIER_NAME);
 
   const tabs = (TABS_BY_ROLE[role] || []).filter(
     (tab) => !tab.mahirOnly || isModeMahir,

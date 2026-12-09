@@ -12,35 +12,18 @@ import TombolInput from "../../components/Admin/TombolInput";
 import HeaderHalaman from "../../components/HeaderHalaman";
 import Tabel, { Td } from "../../components/Tabel";
 import FilterSearch from "../../components/FilterSearch";
+import { useToast } from "../../hooks/useToast";
+import { useMockData } from "../../services/datamock";
 
 const hasActiveAdmin = (accounts) =>
   accounts.some((acc) => acc.role === "admin" && acc.status === "Aktif");
 
 const TABLE_HEADERS = ["Username", "Role", "Email", "Status", "Aksi"];
 
-const INITIAL_ACCOUNTS = Array.from({ length: 13 }, (_, i) => {
-  const isAdmin = i % 2 === 0 && i !== 12;
-  const num = String(Math.floor(i / 2) + 1).padStart(2, "0");
-
-  return isAdmin
-    ? {
-        id: `ADM-${num}`,
-        username: `budi.hartono${num}`,
-        role: "admin",
-        email: `budi${num}@capcinku.id`,
-        status: "Aktif",
-      }
-    : {
-        id: `KRY-${num}`,
-        username: `siti.aminah${num}`,
-        role: "karyawan",
-        email: `siti.aminah${num}@capcinku.id`,
-        status: "Aktif",
-      };
-});
-
 export default function KelolaAkun() {
-  const [accounts, setAccounts] = useState(INITIAL_ACCOUNTS);
+  const { data, updateData } = useMockData();
+  const { showToast } = useToast();
+  const accounts = data.accounts;
   const [filterRole, setFilterRole] = useState("all");
   const [search, setSearch] = useState("");
   const [modalState, setModalState] = useState({
@@ -103,8 +86,13 @@ export default function KelolaAkun() {
       return "Minimal harus ada 1 akun Admin aktif.";
     }
 
-    setAccounts(updatedAccounts);
+    updateData((current) => ({ ...current, accounts: updatedAccounts }));
     setModalState({ open: false, mode: "add", data: null });
+    showToast(
+      modalState.mode === "add"
+        ? "Akun berhasil ditambahkan."
+        : "Akun berhasil diperbarui.",
+    );
     return "";
   };
 
@@ -115,11 +103,13 @@ export default function KelolaAkun() {
     );
     if (!hasActiveAdmin(updatedAccounts)) {
       setDeleteError("Minimal harus ada 1 akun Admin aktif.");
+      showToast("Minimal harus ada 1 akun Admin aktif.", "error");
       return;
     }
-    setAccounts(updatedAccounts);
+    updateData((current) => ({ ...current, accounts: updatedAccounts }));
     setDeleteTarget(null);
     setDeleteError("");
+    showToast("Akun berhasil dihapus.");
   };
 
   const renderRoleBadge = (isAdmin) => (

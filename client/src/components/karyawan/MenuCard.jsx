@@ -7,9 +7,6 @@ const formatRupiah = (amount) =>
     minimumFractionDigits: 0,
   }).format(Number(amount) || 0);
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=400&q=80";
-
 export default function MenuCard({
   product,
   isSelected = false,
@@ -20,7 +17,7 @@ export default function MenuCard({
 
   return (
     <div
-      className={`w-44 sm:w-48 shrink-0 snap-start bg-white rounded-2xl p-3.5 transition flex flex-col justify-between select-none ${
+      className={`w-36 sm:w-40 lg:w-44 shrink-0 snap-start bg-white rounded-xl p-2.5 lg:p-3 transition flex flex-col justify-between select-none ${
         isSelected
           ? "border-2 border-brand-cta bg-badge-tunai-bg/15"
           : isOutOfStock
@@ -28,45 +25,40 @@ export default function MenuCard({
             : "border border-border-main shadow-2xs"
       }`}
     >
-      {/* Gambar Minuman */}
-      <div className="relative w-full h-28 sm:h-32 rounded-xl overflow-hidden bg-surface-muted mb-3">
-        <img
-          src={product.image || FALLBACK_IMAGE}
-          alt={product.name}
-          loading="lazy"
-          onError={(e) => {
-            e.currentTarget.src = FALLBACK_IMAGE;
-          }}
-          className="w-full h-full object-cover"
-        />
-
-        {isSelected && (
-          <span className="absolute top-2 right-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-brand-primary text-white shadow-xs">
-            <LuCheck className="w-3 h-3 stroke-[2.5]" />
-            <span>Dipilih</span>
+      {/* Blok Nama Minuman Besar */}
+      <div className="w-full h-16 sm:h-20 lg:h-[76px] rounded-lg bg-surface-card border border-border-main p-2 lg:p-2.5 mb-2 flex flex-col justify-between min-w-0">
+        <div className="flex items-center justify-between gap-1">
+          <span className="text-[9px] lg:text-[10px] font-bold uppercase tracking-wide text-slate-400 truncate">
+            {product.size} • {product.takaranGram}gr
           </span>
-        )}
 
-        {!isSelected && isOutOfStock && (
-          <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-danger-bg text-danger-text shadow-xs">
-            Habis
-          </span>
-        )}
-      </div>
+          {isSelected && (
+            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-brand-primary text-white shrink-0">
+              <LuCheck className="w-2.5 h-2.5 stroke-[2.5]" />
+              <span>Dipilih</span>
+            </span>
+          )}
 
-      {/* Info Nama & Takaran */}
-      <div className="mb-3">
-        <h3 className="text-sm font-bold text-slate-900 line-clamp-1">
+          {!isSelected && isOutOfStock && (
+            <span className="px-1.5 py-0.2 rounded-md text-[9px] font-bold bg-danger-bg text-danger-text shrink-0">
+              Habis
+            </span>
+          )}
+        </div>
+
+        <h3
+          title={product.name}
+          className={`text-xs sm:text-sm lg:text-[15px] font-extrabold leading-tight line-clamp-2 wrap-break-word ${
+            isSelected ? "text-brand-primary" : "text-slate-900"
+          }`}
+        >
           {product.name}
         </h3>
-        <p className="text-[11px] text-slate-500 mt-0.5">
-          {product.size} • {product.takaranGram} gr
-        </p>
       </div>
 
-      {/* Harga & Tombol Tambah (Satu-satunya pemicu klik) */}
-      <div className="flex items-center justify-between pt-2.5 border-t border-border-main/60">
-        <span className="text-sm font-extrabold text-slate-900">
+      {/* Harga & Tombol Tambah */}
+      <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-border-main/60">
+        <span className="text-xs lg:text-[13px] font-extrabold text-slate-900 tabular-nums truncate">
           {formatRupiah(product.price)}
         </span>
 
@@ -75,7 +67,7 @@ export default function MenuCard({
           disabled={isDisabled}
           aria-label={`Tambah ${product.name}`}
           onClick={() => !isDisabled && onSelect(product)}
-          className={`w-8 h-8 rounded-xl flex items-center justify-center transition ${
+          className={`w-7 h-7 rounded-lg flex items-center justify-center transition shrink-0 ${
             isSelected
               ? "bg-surface-muted text-slate-400 cursor-not-allowed"
               : isOutOfStock
@@ -84,9 +76,9 @@ export default function MenuCard({
           }`}
         >
           {isSelected ? (
-            <LuCheck className="w-4 h-4 stroke-[2.5]" />
+            <LuCheck className="w-3.5 h-3.5 stroke-[2.5]" />
           ) : (
-            <LuPlus className="w-4 h-4 stroke-[2.5]" />
+            <LuPlus className="w-3.5 h-3.5 stroke-[2.5]" />
           )}
         </button>
       </div>

@@ -4,6 +4,12 @@ import HeaderHalaman from "../../components/HeaderHalaman";
 import KartuStatistik, {
   GridKartuStatistik,
 } from "../../components/KartuStatistik";
+import { useToast } from "../../hooks/useToast";
+import {
+  MOCK_CASHIER_NAME,
+  MOCK_OUTLET,
+  useMockData,
+} from "../../services/datamock";
 
 const formatGram = (amount) =>
   `${new Intl.NumberFormat("id-ID").format(Number(amount) || 0)} gr`;
@@ -14,15 +20,14 @@ const STATUS_OPTIONS = [
   { value: "Sisa Banyak", desc: "Banyak stok tersisa" },
 ];
 
-export default function FeedbackRamalan({
-  targetAiGram = 21000,
-  actualSoldGram = 24150,
-  outlet = "Outlet UNAIR",
-  onSubmitFeedback,
-}) {
+export default function FeedbackRamalan() {
+  const { data, updateData } = useMockData();
+  const { showToast } = useToast();
+  const targetAiGram = data.forecast.prediction.demandGram;
+  const actualSoldGram = data.dashboard.totalSoldGram;
+  const outlet = MOCK_OUTLET;
   const [status, setStatus] = useState("Sesuai");
   const [note, setNote] = useState("");
-  const [submitted, setSubmitted] = useState(false);
 
   const diffGram = actualSoldGram - targetAiGram;
   const isNoteValid = note.trim().length > 0;
@@ -31,9 +36,17 @@ export default function FeedbackRamalan({
     e.preventDefault();
     if (!isNoteValid) return;
 
-    onSubmitFeedback?.({ status, note: note.trim() });
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 3500);
+    updateData((current) => ({
+      ...current,
+      feedback: [
+        ...current.feedback,
+        { status, note: note.trim(), author: MOCK_CASHIER_NAME },
+      ],
+    }));
+    setNote("");
+    showToast(
+      "Feedback berhasil dikirim dan tersinkronisasi ke Dashboard Admin.",
+    );
   };
 
   return (
@@ -79,15 +92,6 @@ export default function FeedbackRamalan({
             keramaian hari ini.
           </p>
         </div>
-
-        {submitted && (
-          <div className="p-3.5 rounded-xl bg-badge-tunai-bg text-badge-tunai-text text-xs font-semibold flex items-center gap-2">
-            <LuCheck className="w-4 h-4 shrink-0" />
-            <span>
-              Feedback berhasil dikirim dan tersinkronisasi ke Dashboard Admin.
-            </span>
-          </div>
-        )}
 
         {/* Pilihan Evaluasi */}
         <div className="space-y-2.5">

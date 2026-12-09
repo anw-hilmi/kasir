@@ -1,11 +1,12 @@
-import { useState, useMemo } from "react";
-import { LuCheck } from "react-icons/lu";
+import { useState } from "react";
 import HeaderHalaman from "../../components/HeaderHalaman";
 import FilterSearch from "../../components/FilterSearch";
 import Tabel, { Td } from "../../components/Tabel";
 import KartuStatistik, {
   GridKartuStatistik,
 } from "../../components/KartuStatistik";
+import { useToast } from "../../hooks/useToast";
+import { MOCK_TODAY, useMockData } from "../../services/datamock";
 
 const formatRupiah = (amount) =>
   new Intl.NumberFormat("id-ID", {
@@ -17,41 +18,6 @@ const formatRupiah = (amount) =>
 const formatGram = (amount) =>
   `${new Intl.NumberFormat("id-ID").format(Number(amount) || 0)} gr`;
 
-const INITIAL_TRANSACTIONS = [
-  {
-    id: "INV-20261120-042",
-    time: "14:25",
-    itemsSummary: "2x Es Cincau",
-    totalGram: 300,
-    method: "QRIS",
-    total: 18000,
-  },
-  {
-    id: "INV-20261120-041",
-    time: "14:10",
-    itemsSummary: "1x Es Cincau",
-    totalGram: 150,
-    method: "TUNAI",
-    total: 9000,
-  },
-  {
-    id: "INV-20261120-040",
-    time: "13:55",
-    itemsSummary: "3x Es Cincau",
-    totalGram: 450,
-    method: "TUNAI",
-    total: 27000,
-  },
-  {
-    id: "INV-20261120-039",
-    time: "13:30",
-    itemsSummary: "1x Es Cincau",
-    totalGram: 150,
-    method: "QRIS",
-    total: 9000,
-  },
-];
-
 const TRANSAKSI_HEADERS = [
   "Waktu",
   "Item Terjual",
@@ -60,27 +26,26 @@ const TRANSAKSI_HEADERS = [
   "Total",
 ];
 
-export default function RiwayatTransaksi({
-  transactions = INITIAL_TRANSACTIONS,
-  shiftInfo = "Selasa, 20 November 2026 • Shift Pegawai: Siti Aminah",
-  targetGram = 21000,
-}) {
+export default function RiwayatTransaksi() {
+  const { data, updateData } = useMockData();
+  const { showToast } = useToast();
+  const { transactions, shift } = data;
+  const { summary, info: shiftInfo, targetGram } = shift;
   const [subTab, setSubTab] = useState("list"); // "list" | "rekap"
   const [search, setSearch] = useState("");
   const [filterMethod, setFilterMethod] = useState("all");
 
   // State Rekap Tutup Kasir
-  const [actualCash, setActualCash] = useState("650000");
-  const [shiftNote, setShiftNote] = useState("");
-  const [savedNotif, setSavedNotif] = useState(false);
-
-  const summary = useMemo(() => {
-    const omzet = 1450000;
-    const tunai = 650000;
-    const qris = 800000;
-    const totalGram = 24150;
-    return { omzet, tunai, qris, totalGram, count: 42 };
-  }, []);
+  const [actualCashDraft, setActualCashDraft] = useState(null);
+  const [shiftNoteDraft, setShiftNoteDraft] = useState(null);
+  const actualCash =
+    actualCashDraft?.baseValue === shift.actualCash
+      ? actualCashDraft.value
+      : shift.actualCash;
+  const shiftNote =
+    shiftNoteDraft?.baseValue === shift.note
+      ? shiftNoteDraft.value
+      : shift.note;
 
   const keyword = search.trim().toLowerCase();
 
@@ -98,8 +63,50 @@ export default function RiwayatTransaksi({
 
   const handleSaveRecap = (e) => {
     e.preventDefault();
-    setSavedNotif(true);
-    setTimeout(() => setSavedNotif(false), 3500);
+    const tanggal = new Intl.DateTimeFormat("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${MOCK_TODAY}T00:00:00Z`));
+    const record = {
+      tanggal,
+      kasSistem: summary.tunai,
+      kasFisik: Number(actualCash) || 0,
+      qris: summary.qris,
+      catatan: shiftNote.trim(),
+    };
+
+    updateData((current) => {
+      const existing = current.dashboard.rekapUang.find(
+        (item) => item.tanggal === tanggal,
+      );
+      const nextId =
+        current.dashboard.rekapUang.reduce(
+          (max, item) => Math.max(max, Number(item.id) || 0),
+          0,
+        ) + 1;
+      return {
+        ...current,
+        shift: {
+          ...current.shift,
+          actualCash: String(record.kasFisik),
+          note: record.catatan,
+        },
+        dashboard: {
+          ...current.dashboard,
+          rekapUang: existing
+            ? current.dashboard.rekapUang.map((item) =>
+                item.id === existing.id ? { ...item, ...record } : item,
+              )
+            : [{ ...record, id: nextId }, ...current.dashboard.rekapUang],
+        },
+      };
+    });
+    setActualCashDraft(null);
+    setShiftNoteDraft(null);
+    showToast("Rekap tutup kasir berhasil disimpan.");
   };
 
   const renderMethodBadge = (method) => (
@@ -314,13 +321,6 @@ export default function RiwayatTransaksi({
               </p>
             </div>
 
-            {savedNotif && (
-              <div className="p-3.5 rounded-xl bg-badge-tunai-bg text-badge-tunai-text text-xs font-semibold flex items-center gap-2">
-                <LuCheck className="w-4 h-4 shrink-0" />
-                <span>Rekap tutup kasir berhasil disimpan.</span>
-              </div>
-            )}
-
             {/* Perbandingan Kas Sistem vs Kas Fisik Aktual */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Kas Sistem */}
@@ -365,7 +365,10 @@ export default function RiwayatTransaksi({
                       }
                       onChange={(e) => {
                         const digits = e.target.value.replace(/\D/g, "");
-                        setActualCash(digits);
+                        setActualCashDraft({
+                          baseValue: shift.actualCash,
+                          value: digits,
+                        });
                       }}
                       className="w-full pl-9 pr-3.5 py-2.5 text-right text-sm font-extrabold text-slate-900 bg-white border border-border-main rounded-xl focus:outline-none focus:ring-1 focus:ring-brand-primary focus:border-brand-primary"
                     />
@@ -373,7 +376,12 @@ export default function RiwayatTransaksi({
 
                   <button
                     type="button"
-                    onClick={() => setActualCash(String(summary.tunai))}
+                    onClick={() =>
+                      setActualCashDraft({
+                        baseValue: shift.actualCash,
+                        value: String(summary.tunai),
+                      })
+                    }
                     className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-brand-mint hover:bg-brand-mint-hover text-brand-primary transition shrink-0 cursor-pointer"
                   >
                     Sesuai Sistem
@@ -399,7 +407,12 @@ export default function RiwayatTransaksi({
                 id="catatan-shift-input"
                 type="text"
                 value={shiftNote}
-                onChange={(e) => setShiftNote(e.target.value)}
+                onChange={(e) =>
+                  setShiftNoteDraft({
+                    baseValue: shift.note,
+                    value: e.target.value,
+                  })
+                }
                 placeholder="Contoh: Uang receh kembalian aman, tidak ada selisih."
                 className="w-full py-2.5 px-3.5 text-xs sm:text-sm text-slate-800 placeholder-slate-400 bg-white border border-border-main rounded-xl focus:outline-none focus:ring-1 focus:ring-brand-primary focus:border-brand-primary"
               />

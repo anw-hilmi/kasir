@@ -1,8 +1,12 @@
-import { useState } from "react";
 import { LuSparkles } from "react-icons/lu";
 import HeaderHalaman from "../../components/HeaderHalaman";
-
-const WEATHER_OPTIONS = ["Panas", "Cerah", "Mendung", "Hujan"];
+import { useToast } from "../../hooks/useToast";
+import {
+  FORECAST_DEMAND_BY_WEATHER,
+  MOCK_TODAY,
+  WEATHER_OPTIONS,
+  useMockData,
+} from "../../services/datamock";
 
 const formatGram = (amount) =>
   `${new Intl.NumberFormat("id-ID").format(Number(amount) || 0)} gr`;
@@ -33,25 +37,22 @@ function Opsi({ label, value, onChange, options = ["Ya", "Tidak"] }) {
   );
 }
 
-export default function Peramalan({ totalActiveGram = 18500 }) {
-  const [cuaca, setCuaca] = useState("Cerah");
-  const [liburUnair, setLiburUnair] = useState("Tidak");
-  const [liburIts, setLiburIts] = useState("Tidak");
-  const [prediction, setPrediction] = useState({
-    demandGram: 21000,
-    restockGram: Math.max(0, 21000 - totalActiveGram),
-    summary:
-      "Cuaca cerah & hari kerja aktif UNAIR mendorong kenaikan permintaan es cincau +15%. Rekomendasi: siapkan 21.000–22.500 gr cincau, pastikan restock bahan baku sebelum pukul 10:00 pagi.",
-  });
+export default function Peramalan() {
+  const { data, updateData } = useMockData();
+  const { showToast } = useToast();
+  const { cuaca, liburUnair, liburIts, prediction } = data.forecast;
+  const totalActiveGram = data.stocks
+    .filter((stock) => stock.remainingQty > 0 && stock.expDate >= MOCK_TODAY)
+    .reduce((total, stock) => total + stock.remainingQty, 0);
+  const latestFeedback = data.feedback.at(-1);
+  const updateForecast = (updates) =>
+    updateData((current) => ({
+      ...current,
+      forecast: { ...current.forecast, ...updates },
+    }));
 
   const handleRunPrediction = () => {
-    const baseByWeather = {
-      Panas: 24750,
-      Cerah: 21000,
-      Mendung: 17250,
-      Hujan: 12750,
-    };
-    let demandGram = baseByWeather[cuaca] ?? 21000;
+    let demandGram = FORECAST_DEMAND_BY_WEATHER[cuaca] ?? 21000;
     if (liburUnair === "Ya") demandGram -= 3750;
     if (liburIts === "Ya") demandGram -= 2250;
     demandGram = Math.max(6000, demandGram);
@@ -62,15 +63,18 @@ export default function Peramalan({ totalActiveGram = 18500 }) {
         ? "periode libur kampus menekan trafik mahasiswa"
         : "hari kerja aktif UNAIR & ITS menjaga permintaan tetap stabil";
 
-    setPrediction({
-      demandGram,
-      restockGram,
-      summary: `Cuaca ${cuaca.toLowerCase()} & ${campusNote}. Rekomendasi: siapkan ${formatGram(
+    updateForecast({
+      prediction: {
         demandGram,
-      )}–${formatGram(
-        demandGram + 1500,
-      )} cincau, pastikan restock bahan baku sebelum pukul 10:00 pagi.`,
+        restockGram,
+        summary: `Cuaca ${cuaca.toLowerCase()} & ${campusNote}. Rekomendasi: siapkan ${formatGram(
+          demandGram,
+        )}–${formatGram(
+          demandGram + 1500,
+        )} cincau, pastikan restock bahan baku sebelum pukul 10:00 pagi.`,
+      },
     });
+    showToast("Prediksi berhasil diperbarui.");
   };
 
   return (
@@ -96,7 +100,7 @@ export default function Peramalan({ totalActiveGram = 18500 }) {
                 <button
                   key={item}
                   type="button"
-                  onClick={() => setCuaca(item)}
+                  onClick={() => updateForecast({ cuaca: item })}
                   className={`py-2.5 px-3 text-xs rounded-xl transition cursor-pointer ${
                     cuaca === item
                       ? "font-bold text-brand-primary bg-badge-tunai-bg border-2 border-brand-cta"
@@ -112,10 +116,14 @@ export default function Peramalan({ totalActiveGram = 18500 }) {
           <Opsi
             label="Libur UNAIR"
             value={liburUnair}
-            onChange={setLiburUnair}
+            onChange={(value) => updateForecast({ liburUnair: value })}
           />
 
-          <Opsi label="Libur ITS" value={liburIts} onChange={setLiburIts} />
+          <Opsi
+            label="Libur ITS"
+            value={liburIts}
+            onChange={(value) => updateForecast({ liburIts: value })}
+          />
 
           <div className="pt-2">
             <button
@@ -185,7 +193,7 @@ export default function Peramalan({ totalActiveGram = 18500 }) {
                         Status
                       </span>
                       <span className="text-xs font-bold text-brand-primary">
-                        Sesuai
+                        {latestFeedback?.status || "Belum ada"}
                       </span>
                     </div>
                     <div className="col-span-7">
@@ -193,13 +201,13 @@ export default function Peramalan({ totalActiveGram = 18500 }) {
                         Catatan
                       </span>
                       <p className="text-[11px] text-slate-600 leading-tight">
-                        Ramai mahasiswa selesai kelas siang hari.
+                        {latestFeedback?.note || "Belum ada catatan feedback."}
                       </p>
                     </div>
                   </div>
                 </div>
                 <div className="mt-3 pt-2 border-t border-border-main text-[10px] text-slate-400">
-                  Oleh: Siti Aminah • Tersinkronisasi
+                  Oleh: {latestFeedback?.author || "—"} • Tersinkronisasi
                 </div>
               </div>
             </div>

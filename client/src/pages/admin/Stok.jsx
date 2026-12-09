@@ -18,9 +18,14 @@ import HapusStokModal from "../../components/Admin/HapusStokModal";
 import KartuStatistik, {
   GridKartuStatistik,
 } from "../../components/KartuStatistik";
+import { useToast } from "../../hooks/useToast";
+import {
+  MOCK_TODAY,
+  SHELF_LIFE_DAYS,
+  useMockData,
+} from "../../services/datamock";
 
-const TODAY_STR = "2026-11-20";
-const SHELF_LIFE_DAYS = 3;
+const TODAY_STR = MOCK_TODAY;
 
 const addDays = (dateStr, days) => {
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -64,189 +69,6 @@ const formatRupiah = (amount) =>
 const formatGram = (amount) =>
   `${new Intl.NumberFormat("id-ID").format(Number(amount) || 0)} gr`;
 
-export function potongStokCincauFIFO(
-  stocks,
-  gramTerpakai,
-  todayStr = TODAY_STR,
-) {
-  let sisaPotong = Number(gramTerpakai) || 0;
-  if (sisaPotong <= 0) return stocks;
-
-  const sortedIds = [...stocks]
-    .filter((s) => s.remainingQty > 0 && diffDays(todayStr, s.expDate) >= 0)
-    .sort(
-      (a, b) =>
-        a.entryDate.localeCompare(b.entryDate) || a.id.localeCompare(b.id),
-    )
-    .map((s) => s.id);
-
-  const updatedMap = new Map(stocks.map((s) => [s.id, { ...s }]));
-
-  for (const id of sortedIds) {
-    if (sisaPotong <= 0) break;
-    const item = updatedMap.get(id);
-    const terpakai = Math.min(item.remainingQty, sisaPotong);
-    item.remainingQty -= terpakai;
-    sisaPotong -= terpakai;
-  }
-
-  return stocks.map((s) => updatedMap.get(s.id));
-}
-
-const INITIAL_PRODUCTS = [
-  {
-    id: "PRD-01",
-    name: "Es Cincau",
-    size: "Sedang",
-    takaranGram: 150,
-    price: 9000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-02",
-    name: "Es Cincau Jumbo",
-    size: "Besar",
-    takaranGram: 200,
-    price: 12000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-03",
-    name: "Es Cincau Gula Aren",
-    size: "Sedang",
-    takaranGram: 150,
-    price: 11000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-04",
-    name: "Es Cincau Milo",
-    size: "Sedang",
-    takaranGram: 150,
-    price: 13000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-05",
-    name: "Es Cincau Susu",
-    size: "Kecil",
-    takaranGram: 100,
-    price: 10000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-06",
-    name: "Es Cincau Cokelat",
-    size: "Sedang",
-    takaranGram: 150,
-    price: 12000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-07",
-    name: "Es Cincau Matcha",
-    size: "Sedang",
-    takaranGram: 150,
-    price: 13000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-08",
-    name: "Es Cincau Taro",
-    size: "Sedang",
-    takaranGram: 150,
-    price: 13000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-09",
-    name: "Es Cincau Red Velvet",
-    size: "Sedang",
-    takaranGram: 150,
-    price: 13000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-10",
-    name: "Es Cincau Cappucino",
-    size: "Sedang",
-    takaranGram: 150,
-    price: 12000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-11",
-    name: "Es Cincau Kopi Aren",
-    size: "Sedang",
-    takaranGram: 150,
-    price: 13000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-12",
-    name: "Es Cincau Ori Botol",
-    size: "Besar",
-    takaranGram: 200,
-    price: 15000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-13",
-    name: "Es Cincau Aren Botol",
-    size: "Besar",
-    takaranGram: 200,
-    price: 17000,
-    status: "Aktif",
-  },
-  {
-    id: "PRD-14",
-    name: "Es Cincau Milo Botol",
-    size: "Besar",
-    takaranGram: 200,
-    price: 18000,
-    status: "Aktif",
-  },
-];
-
-const INITIAL_CINCAU_STOCKS = [
-  {
-    id: "STK-01",
-    entryDate: "2026-11-16",
-    expDate: "2026-11-19",
-    remainingQty: 1200,
-    discardedQty: 0,
-    note: "Sisa stok lewat batas 3 hari",
-    discardReason: "",
-  },
-  {
-    id: "STK-02",
-    entryDate: "2026-11-19",
-    expDate: "2026-11-22",
-    remainingQty: 3500,
-    discardedQty: 0,
-    note: "Sisa cincau kemarin",
-    discardReason: "",
-  },
-  {
-    id: "STK-03",
-    entryDate: "2026-11-20",
-    expDate: "2026-11-23",
-    remainingQty: 15000,
-    discardedQty: 0,
-    note: "Kiriman cincau segar pagi",
-    discardReason: "",
-  },
-  {
-    id: "STK-04",
-    entryDate: "2026-11-18",
-    expDate: "2026-11-21",
-    remainingQty: 0,
-    discardedQty: 800,
-    note: "Produksi 18 Nov",
-    discardReason: "Kemasan bocor saat dipindahkan",
-  },
-];
-
 const MENU_HEADERS = [
   "ID",
   "Nama Menu",
@@ -258,9 +80,11 @@ const MENU_HEADERS = [
 ];
 
 export default function Stok() {
+  const { data, updateData } = useMockData();
+  const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState("stok");
-  const [products, setProducts] = useState(INITIAL_PRODUCTS);
-  const [cincauStocks, setCincauStocks] = useState(INITIAL_CINCAU_STOCKS);
+  const products = data.products;
+  const cincauStocks = data.stocks;
 
   const [tambahStokOpen, setTambahStokOpen] = useState(false);
   const [produkModal, setProdukModal] = useState({
@@ -381,73 +205,86 @@ export default function Stok() {
     const qtyNum = Number(form.qty) || 0;
     if (qtyNum <= 0) return "Jumlah cincau masuk harus lebih dari 0 gram.";
 
-    const nextNum =
-      cincauStocks.reduce((max, s) => {
-        const num = Number(s.id.replace(/\D/g, "")) || 0;
-        return Math.max(max, num);
-      }, 0) + 1;
-    const newId = `STK-${String(nextNum).padStart(2, "0")}`;
-
-    setCincauStocks((prev) => [
-      {
-        id: newId,
-        entryDate: TODAY_STR,
-        expDate: form.exp || addDays(TODAY_STR, SHELF_LIFE_DAYS),
-        remainingQty: qtyNum,
-        discardedQty: 0,
-        note: form.note.trim(),
-        discardReason: "",
-      },
-      ...prev,
-    ]);
+    updateData((current) => {
+      const nextNum =
+        current.stocks.reduce((max, stock) => {
+          const num = Number(stock.id.replace(/\D/g, "")) || 0;
+          return Math.max(max, num);
+        }, 0) + 1;
+      const newId = `STK-${String(nextNum).padStart(2, "0")}`;
+      return {
+        ...current,
+        stocks: [
+          {
+            id: newId,
+            entryDate: TODAY_STR,
+            expDate: form.exp || addDays(TODAY_STR, SHELF_LIFE_DAYS),
+            remainingQty: qtyNum,
+            discardedQty: 0,
+            note: form.note.trim(),
+            discardReason: "",
+          },
+          ...current.stocks,
+        ],
+      };
+    });
 
     setTambahStokOpen(false);
+    showToast("Stok cincau berhasil ditambahkan.");
     return "";
   };
 
   // 2. Edit Stok
   const handleSaveEditStok = ({ stockId, remainingQty, expDate, note }) => {
-    setCincauStocks((prev) =>
-      prev.map((s) =>
-        s.id === stockId ? { ...s, remainingQty, expDate, note } : s,
+    updateData((current) => ({
+      ...current,
+      stocks: current.stocks.map((stock) =>
+        stock.id === stockId
+          ? { ...stock, remainingQty, expDate, note }
+          : stock,
       ),
-    );
+    }));
     setEditModal({ open: false, stockItem: null });
+    showToast("Stok cincau berhasil diperbarui.");
     return "";
   };
 
   // 3. Soft Delete / Buang Stok
   const handleSaveHapusStok = ({ stockId, discardQty, reason }) => {
-    setCincauStocks((prev) =>
-      prev.map((s) =>
-        s.id === stockId
+    updateData((current) => ({
+      ...current,
+      stocks: current.stocks.map((stock) =>
+        stock.id === stockId
           ? {
-              ...s,
-              remainingQty: Math.max(0, s.remainingQty - discardQty),
-              discardedQty: (s.discardedQty || 0) + discardQty,
+              ...stock,
+              remainingQty: Math.max(0, stock.remainingQty - discardQty),
+              discardedQty: (stock.discardedQty || 0) + discardQty,
               discardReason: reason,
             }
-          : s,
+          : stock,
       ),
-    );
+    }));
     setHapusModal({ open: false, stockItem: null });
+    showToast("Stok cincau berhasil dibuang dan diarsipkan.");
     return "";
   };
 
   // 4. Pulihkan Stok dari Arsip Dibuang
   const handlePulihkanStok = (item) => {
-    setCincauStocks((prev) =>
-      prev.map((s) =>
-        s.id === item.id
+    updateData((current) => ({
+      ...current,
+      stocks: current.stocks.map((stock) =>
+        stock.id === item.id
           ? {
-              ...s,
-              remainingQty: s.remainingQty + (s.discardedQty || 0),
+              ...stock,
+              remainingQty: stock.remainingQty + (stock.discardedQty || 0),
               discardedQty: 0,
               discardReason: "",
             }
-          : s,
+          : stock,
       ),
-    );
+    }));
+    showToast("Stok cincau berhasil dipulihkan.");
   };
 
   // 5. Tambah / Edit Menu
@@ -458,25 +295,36 @@ export default function Stok() {
     if (duplicate) return "Nama menu sudah terdaftar.";
 
     if (id) {
-      setProducts((prev) =>
-        prev.map((p) =>
-          p.id === id ? { ...p, name, size, takaranGram, price, status } : p,
+      updateData((current) => ({
+        ...current,
+        products: current.products.map((product) =>
+          product.id === id
+            ? { ...product, name, size, takaranGram, price, status }
+            : product,
         ),
-      );
+      }));
     } else {
-      const nextNum =
-        products.reduce((max, p) => {
-          const num = Number(p.id.replace(/\D/g, "")) || 0;
-          return Math.max(max, num);
-        }, 0) + 1;
-      const newId = `PRD-${String(nextNum).padStart(2, "0")}`;
-      setProducts((prev) => [
-        ...prev,
-        { id: newId, name, size, takaranGram, price, status },
-      ]);
+      updateData((current) => {
+        const nextNum =
+          current.products.reduce((max, product) => {
+            const num = Number(product.id.replace(/\D/g, "")) || 0;
+            return Math.max(max, num);
+          }, 0) + 1;
+        const newId = `PRD-${String(nextNum).padStart(2, "0")}`;
+        return {
+          ...current,
+          products: [
+            ...current.products,
+            { id: newId, name, size, takaranGram, price, status },
+          ],
+        };
+      });
     }
 
     setProdukModal({ open: false, product: null });
+    showToast(
+      id ? "Menu berhasil diperbarui." : "Menu baru berhasil ditambahkan.",
+    );
     return "";
   };
 
