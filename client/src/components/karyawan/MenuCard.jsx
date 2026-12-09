@@ -31,55 +31,50 @@ export default function MenuCard({
         isSelected
           ? `${product.name} sudah terpilih`
           : isOutOfStock
-            ? `${product.name} stok habis`
+            ? `${product.name} tidak tersedia`
             : `Tambah ${product.name}`
       }
       onClick={() => !isDisabled && onSelect(product)}
       className={`w-36 h-40 min-w-36 max-w-36 min-h-40 max-h-40 sm:w-40 sm:h-44 sm:min-w-40 sm:max-w-40 sm:min-h-44 sm:max-h-44 shrink-0 snap-start rounded-xl border overflow-hidden flex flex-col justify-between text-left select-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
         isSelected
-          ? "border-brand-primary cursor-default"
+          ? "border-brand-primary ring-1 ring-brand-primary cursor-default"
           : isOutOfStock
-            ? "border-border-main opacity-60 cursor-not-allowed"
+            ? "border-border-main opacity-55 cursor-not-allowed"
             : "border-border-main bg-white hover:border-brand-primary cursor-pointer"
       }`}
     >
-      {/* Area Atas: Takaran, Harga & Tombol */}
+      {/* Area Atas: Takaran, Harga & Ikon + / Dipilih */}
       <div
         className={`flex-1 w-full p-2.5 sm:p-3 flex flex-col justify-between min-h-0 overflow-hidden transition-colors ${
-          isSelected ? "bg-brand-mint/35" : "bg-white"
+          isSelected ? "bg-brand-mint/35" : "bg-white hover:bg-brand-mint/10"
         }`}
       >
-        <span className="text-[10px] font-medium text-slate-500 truncate">
+        <span className="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">
           {product.size} • {product.takaranGram} gr
         </span>
 
-        <div className="flex items-end justify-between gap-1.5 min-w-0">
-          <span className="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums truncate leading-none pb-0.5">
+        <div className="flex items-center justify-between gap-1.5 min-w-0">
+          <span className="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums truncate">
             {formatRupiah(product.price)}
           </span>
 
           <span
             aria-hidden="true"
-            className={`px-2 h-7 sm:h-8 rounded-lg inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold shrink-0 transition-colors ${
+            className={`h-7 sm:h-8 rounded-lg inline-flex items-center justify-center shrink-0 transition-colors ${
               isSelected
-                ? "bg-brand-primary text-white"
+                ? "px-2 gap-1 bg-brand-primary text-white text-[10px] font-bold"
                 : isOutOfStock
-                  ? "bg-surface-muted text-slate-400"
-                  : "bg-brand-mint text-brand-primary"
+                  ? "w-7 sm:w-8 bg-surface-muted text-slate-300"
+                  : "w-7 sm:w-8 bg-brand-mint text-brand-primary"
             }`}
           >
             {isSelected ? (
               <>
-                <LuCheck className="w-3.5 h-3.5 stroke-[2.5]" />
+                <LuCheck className="w-3.5 h-3.5 shrink-0 stroke-[2.5]" />
                 <span>Dipilih</span>
               </>
-            ) : isOutOfStock ? (
-              <span>Habis</span>
             ) : (
-              <>
-                <LuPlus className="w-3.5 h-3.5 stroke-[2.5]" />
-                <span>Tambah</span>
-              </>
+              <LuPlus className="w-4 h-4 stroke-[2.5]" />
             )}
           </span>
         </div>
@@ -91,7 +86,7 @@ export default function MenuCard({
           isSelected
             ? "bg-brand-primary text-white"
             : isOutOfStock
-              ? "bg-slate-500 text-white"
+              ? "bg-slate-400 text-white"
               : "bg-brand-cta text-white"
         }`}
       >
