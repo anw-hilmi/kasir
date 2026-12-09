@@ -226,7 +226,7 @@ export default function Kasir() {
                     </span>
                   </div>
 
-                  <div className="flex gap-2.5 lg:gap-3 overflow-x-auto pb-1.5 snap-x snap-mandatory">
+                  <div className="flex items-stretch gap-2.5 lg:gap-3 overflow-x-auto pb-1.5 snap-x snap-mandatory">
                     {items.map((prod) => {
                       const isSelected = cart.some(
                         (c) => c.productId === prod.id,

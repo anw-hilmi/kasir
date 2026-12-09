@@ -7,6 +7,13 @@ const formatRupiah = (amount) =>
     minimumFractionDigits: 0,
   }).format(Number(amount) || 0);
 
+function getNameFontClass(name = "") {
+  const length = name.trim().length;
+  if (length <= 12) return "text-xs sm:text-sm leading-snug";
+  if (length <= 20) return "text-[11px] sm:text-xs leading-snug";
+  return "text-[10px] sm:text-[11px] leading-tight";
+}
+
 export default function MenuCard({
   product,
   isSelected = false,
@@ -14,74 +21,87 @@ export default function MenuCard({
   onSelect,
 }) {
   const isDisabled = isSelected || isOutOfStock;
+  const nameFontClass = getNameFontClass(product?.name);
 
   return (
-    <div
-      className={`w-36 sm:w-40 lg:w-44 shrink-0 snap-start bg-white rounded-xl p-2.5 lg:p-3 transition flex flex-col justify-between select-none ${
+    <button
+      type="button"
+      disabled={isDisabled}
+      aria-label={
         isSelected
-          ? "border-2 border-brand-cta bg-badge-tunai-bg/15"
+          ? `${product.name} sudah terpilih`
           : isOutOfStock
-            ? "border border-border-main opacity-55"
-            : "border border-border-main shadow-2xs"
+            ? `${product.name} stok habis`
+            : `Tambah ${product.name}`
+      }
+      onClick={() => !isDisabled && onSelect(product)}
+      className={`w-36 h-40 min-w-36 max-w-36 min-h-40 max-h-40 sm:w-40 sm:h-44 sm:min-w-40 sm:max-w-40 sm:min-h-44 sm:max-h-44 shrink-0 snap-start rounded-xl border overflow-hidden flex flex-col justify-between text-left select-none transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
+        isSelected
+          ? "border-brand-primary cursor-default"
+          : isOutOfStock
+            ? "border-border-main opacity-60 cursor-not-allowed"
+            : "border-border-main bg-white hover:border-brand-primary cursor-pointer"
       }`}
     >
-      {/* Blok Nama Minuman Besar */}
-      <div className="w-full h-16 sm:h-20 lg:h-[76px] rounded-lg bg-surface-card border border-border-main p-2 lg:p-2.5 mb-2 flex flex-col justify-between min-w-0">
-        <div className="flex items-center justify-between gap-1">
-          <span className="text-[9px] lg:text-[10px] font-bold uppercase tracking-wide text-slate-400 truncate">
-            {product.size} • {product.takaranGram}gr
-          </span>
-
-          {isSelected && (
-            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-brand-primary text-white shrink-0">
-              <LuCheck className="w-2.5 h-2.5 stroke-[2.5]" />
-              <span>Dipilih</span>
-            </span>
-          )}
-
-          {!isSelected && isOutOfStock && (
-            <span className="px-1.5 py-0.2 rounded-md text-[9px] font-bold bg-danger-bg text-danger-text shrink-0">
-              Habis
-            </span>
-          )}
-        </div>
-
-        <h3
-          title={product.name}
-          className={`text-xs sm:text-sm lg:text-[15px] font-extrabold leading-tight line-clamp-2 wrap-break-word ${
-            isSelected ? "text-brand-primary" : "text-slate-900"
-          }`}
-        >
-          {product.name}
-        </h3>
-      </div>
-
-      {/* Harga & Tombol Tambah */}
-      <div className="flex items-center justify-between gap-1.5 pt-1.5 border-t border-border-main/60">
-        <span className="text-xs lg:text-[13px] font-extrabold text-slate-900 tabular-nums truncate">
-          {formatRupiah(product.price)}
+      {/* Area Atas: Takaran, Harga & Tombol */}
+      <div
+        className={`flex-1 w-full p-2.5 sm:p-3 flex flex-col justify-between min-h-0 overflow-hidden transition-colors ${
+          isSelected ? "bg-brand-mint/35" : "bg-white"
+        }`}
+      >
+        <span className="text-[10px] font-medium text-slate-500 truncate">
+          {product.size} • {product.takaranGram} gr
         </span>
 
-        <button
-          type="button"
-          disabled={isDisabled}
-          aria-label={`Tambah ${product.name}`}
-          onClick={() => !isDisabled && onSelect(product)}
-          className={`w-7 h-7 rounded-lg flex items-center justify-center transition shrink-0 ${
-            isSelected
-              ? "bg-surface-muted text-slate-400 cursor-not-allowed"
-              : isOutOfStock
-                ? "bg-surface-muted text-slate-300 cursor-not-allowed"
-                : "bg-brand-mint hover:bg-brand-mint-hover active:scale-95 text-brand-primary cursor-pointer"
-          }`}
-        >
-          {isSelected ? (
-            <LuCheck className="w-3.5 h-3.5 stroke-[2.5]" />
-          ) : (
-            <LuPlus className="w-3.5 h-3.5 stroke-[2.5]" />
-          )}
-        </button>
+        <div className="flex items-end justify-between gap-1.5 min-w-0">
+          <span className="text-xs sm:text-sm font-extrabold text-slate-900 tabular-nums truncate leading-none pb-0.5">
+            {formatRupiah(product.price)}
+          </span>
+
+          <span
+            aria-hidden="true"
+            className={`px-2 h-7 sm:h-8 rounded-lg inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold shrink-0 transition-colors ${
+              isSelected
+                ? "bg-brand-primary text-white"
+                : isOutOfStock
+                  ? "bg-surface-muted text-slate-400"
+                  : "bg-brand-mint text-brand-primary"
+            }`}
+          >
+            {isSelected ? (
+              <>
+                <LuCheck className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>Dipilih</span>
+              </>
+            ) : isOutOfStock ? (
+              <span>Habis</span>
+            ) : (
+              <>
+                <LuPlus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>Tambah</span>
+              </>
+            )}
+          </span>
+        </div>
       </div>
-    </div>
+
+      {/* Blok Label Bawah: Nama Menu */}
+      <div
+        className={`h-11 sm:h-12 w-full px-2.5 flex items-center justify-center text-center shrink-0 overflow-hidden transition-colors ${
+          isSelected
+            ? "bg-brand-primary text-white"
+            : isOutOfStock
+              ? "bg-slate-500 text-white"
+              : "bg-brand-cta text-white"
+        }`}
+      >
+        <span
+          title={product.name}
+          className={`font-bold line-clamp-2 w-full wrap-break-word ${nameFontClass}`}
+        >
+          {product.name}
+        </span>
+      </div>
+    </button>
   );
 }
